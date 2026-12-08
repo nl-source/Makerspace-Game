@@ -19,4 +19,6 @@ Progress is saved in the browser's localStorage.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) — free to share and adapt with credit, **not for commercial use**. See [LICENSE](LICENSE).
+
+本作品采用 CC BY-NC 4.0 许可：可以分享、修改，但需署名，且不得用于商业用途。
