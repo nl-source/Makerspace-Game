@@ -762,21 +762,20 @@ function woodDraw(x,proj){
 }
 function thumbWood(p){const c=mk(160,160);woodDraw(c.getContext('2d'),p);return c.toDataURL();}
 function newWood(){wd={stage:'mark',markX:null,markErr:0,depth:0,kerf:[],sx:null,fall:0,rough:Array.from({length:40},()=>.6+Math.random()*.4),nails:[0,0,0],ni:0,good:0,hits:0};}
-function hammer(){if(!wd||wd.stage!=='nail')return;const v=Math.sin(now()/1000*3.2),a=Math.abs(v);const amt=a<.18?.5:a<.45?.25:.08;
- wd.hits++;if(a<.18){wd.good++;beep(140,.12,'square',.08);}else{beep(110,.1,'square',.05);if(a>=.45)toast('哎呀，敲偏了！等绿色再敲');}
- hamT=now();wd.nails[wd.ni]=Math.min(1,wd.nails[wd.ni]+amt);if(wd.nails[wd.ni]>=1)wd.ni++;
+function hammer(){if(!wd||wd.stage!=='nail'||now()-hamT<180)return;
+ wd.hits++;beep(140,.12,'square',.08);hamT=now();wd.nails[wd.ni]=Math.min(1,wd.nails[wd.ni]+.34);if(wd.nails[wd.ni]>=1)wd.ni++;
  if(wd.ni>=3){wd.stage='done';const sawErr=wd.kerf.length?wd.kerf.reduce((s,k)=>s+Math.abs(k-wd.markX),0)/wd.kerf.length/PXCM:0;wd.sawErr=sawErr;
-  wd.stars=Math.max(1,3-(wd.markErr>1?1:0)-(sawErr>.6?1:0)-(wd.good/wd.hits<.5?1:0));chime();renderPanel();}}
+  wd.stars=Math.max(1,3-(wd.markErr>1?1:0)-(sawErr>.6?1:0));chime();renderPanel();}}
 M.wood={
  key2(){return (wd?wd.stage:'none')+S.wood.goggles},
  panel(){const w=S.wood,p=WOODP[w.proj],order=['mark','saw','sand','nail','done'],cs=wd?(wd.stage==='fall'?'saw':wd.stage):null,si=wd?order.indexOf(cs):-1;
   const steps=[['✏️ 量尺寸画线','Measure & mark'],['🪚 锯开','Saw'],['🧽 砂纸打磨','Sand'],['🔨 钉钉子','Hammer nails']];
-  const inst={mark:`看上面的尺子，在 <b>${p.cm} cm</b> 的地方点一下画线。`,saw:'<b>按住鼠标上下来回拖</b>来锯木头，左右要对准铅笔线。',sand:'<b>按住鼠标来回擦</b>，把木头上的毛刺磨平。',nail:'看上面的力度条，<b>指针到绿色时点击</b>敲钉子（也可以按空格）。'};
+  const inst={mark:`看上面的尺子，在 <b>${p.cm} cm</b> 的地方点一下画线。`,saw:'<b>按住鼠标上下来回拖</b>来锯木头，左右要对准铅笔线。',sand:'<b>按住鼠标来回擦</b>，把木头上的毛刺磨平。',nail:'<b>点击</b>敲钉子（也可以按空格），每颗钉子敲 3 下就进去了。'};
   const list=steps.map(([zh,en],i)=>`<div style="padding:3px 0;${i===si?'font-weight:800':''};opacity:${si>i?.55:1}">${si>i?'✅':i===si?'👉':'⬜'} ${zh} <small style="color:var(--mut)">${en}</small></div>`).join('');
   let out=sec(1,'戴护目镜','Safety goggles',btn('goggles',w.goggles?'🥽 戴好了 ON':'🥽 还没戴',{on:w.goggles})+'<div class="tip">木屑会飞，做木工一定要先保护眼睛。</div>',w.goggles)
   +sec(2,'选作品','Pick a project',`<div class="grid2">${Object.keys(WOODP).map(k=>btn('proj',`${WOODP[k].n}<small>${WOODP[k].en}</small>`,{val:k,on:w.proj===k,dis:!!wd})).join('')}</div><div class="tip">要锯一块 ${p.cm} cm 长的木板</div>`)
   +sec(3,'步骤','Steps',list+(cs&&inst[cs]?`<div class="tip" style="color:var(--ink);font-size:14px">${inst[cs]}</div>`:'')+(!wd?`<div style="margin-top:8px">${btn('start','🪵 拿一块木板 Start',{cls:'primary',dis:!w.goggles})}</div>`:''),si>=4);
-  if(wd&&wd.stage==='done')out+=sec('★','完成！','Finished',`<div class="big">${'⭐'.repeat(wd.stars)}${'☆'.repeat(3-wd.stars)}</div><div class="tip">画线差 ${wd.markErr.toFixed(1)} cm · 锯歪 ${wd.sawErr.toFixed(1)} cm · 敲准 ${wd.good}/${wd.hits} 次</div><div class="row" style="margin-top:8px">${btn('collect','🧺 收起作品 Collect',{cls:'primary'})}</div>`,true);
+  if(wd&&wd.stage==='done')out+=sec('★','完成！','Finished',`<div class="big">${'⭐'.repeat(wd.stars)}${'☆'.repeat(3-wd.stars)}</div><div class="tip">画线差 ${wd.markErr.toFixed(1)} cm · 锯歪 ${wd.sawErr.toFixed(1)} cm</div><div class="row" style="margin-top:8px">${btn('collect','🧺 收起作品 Collect',{cls:'primary'})}</div>`,true);
   else if(wd)out+=`<div class="row">${btn('redo','↺ 重新开始 Restart')}</div>`;
   return out;},
  act(a,v){const w=S.wood;if(a==='goggles')w.goggles=!w.goggles;if(a==='proj')w.proj=v;
@@ -826,9 +825,7 @@ M.wood={
   if(st==='nail'||st==='done'){const cw=cutX-BX0;
    for(let i=0;i<3;i++){const nx=BX0+cw*(.2+.3*i),pn=wd.nails[i],top=BY0+40-(1-pn)*55;c.fillStyle='#9aa3ad';c.fillRect(nx-2,top,4,BY0+40-top);c.fillStyle='#6b7280';rr(c,nx-9,top-5,18,6,2,'#6b7280');
     if(i===wd.ni&&st==='nail'){c.strokeStyle='#ffd34d';c.lineWidth=3;c.beginPath();c.arc(nx,top-2,18,0,7);c.stroke();}}
-   if(st==='nail'){const v=Math.sin(t/1000*3.2);rr(c,220,180,360,26,13,'#2b2633');c.fillStyle='#ff6b4a';c.fillRect(230,186,340,14);c.fillStyle='#ffd34d';c.fillRect(400-340*.45/2,186,340*.45,14);c.fillStyle='#2bd9a3';c.fillRect(400-340*.18/2,186,340*.18,14);
-    c.fillStyle='#fff';c.beginPath();c.moveTo(400+v*170,176);c.lineTo(392+v*170,166);c.lineTo(408+v*170,166);c.fill();c.fillRect(398+v*170,180,4,26);
-    c.fillStyle='rgba(43,38,51,.8)';c.font='800 18px "Noto Sans SC",sans-serif';c.textAlign='center';c.fillText('指针在绿色时点击！',400,150);
+   if(st==='nail'){c.fillStyle='rgba(43,38,51,.8)';c.font='800 20px "Noto Sans SC",sans-serif';c.textAlign='center';c.fillText(`点击敲钉子！第 ${Math.min(3,wd.ni+1)} / 3 颗`,400,190);
     const nx=BX0+cw*(.2+.3*Math.min(2,wd.ni)),sw=clamp((now()-hamT)/250,0,1);c.save();c.translate(nx+70,BY0-40);c.rotate(-.9+Math.sin(sw*Math.PI)*.9);rr(c,-6,-10,90,12,5,'#b5542f');rr(c,-20,-30,26,40,4,'#4b5563');c.restore();}
    if(st==='done'){c.fillStyle='rgba(255,250,241,.85)';c.fillRect(0,0,800,600);c.save();c.translate(216,70);c.scale(2.4,2.4);woodDraw(c,w.proj);c.restore();}}
   chips=chips.filter(q=>(q.l-=dt*1.2)>0);for(const q of chips){q.vy+=300*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.fillStyle=q.dust?`rgba(230,200,150,${q.l})`:`rgba(240,200,140,${q.l})`;c.fillRect(q.x,q.y,4,3);}
